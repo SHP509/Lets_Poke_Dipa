@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff7ab6" />
+  <title>Let's poke Dipa</title>
+  <style>
+    :root{
+      --pink:#ff5ea8;
+      --hot:#ff2f87;
+      --soft:#ffe3f0;
+      --cream:#fff7ee;
+      --gold:#f7c95c;
+      --brown:#8a4b2a;
+      --text:#4a1731;
+      --shadow:0 18px 45px rgba(92, 17, 56, .25);
+      --safe-top:env(safe-area-inset-top, 0px);
+      --safe-bottom:env(safe-area-inset-bottom, 0px);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:linear-gradient(160deg,#fff0f7,#ffd4e8 52%,#ffeeba)}
+    body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 15% 15%,rgba(255,255,255,.85),transparent 30%),radial-gradient(circle at 85% 5%,rgba(255,246,181,.7),transparent 25%),radial-gradient(circle at 60% 95%,rgba(255,122,182,.35),transparent 35%);pointer-events:none}
+    button,input{font:inherit}
+    .app{position:relative;z-index:1;width:100vw;height:100dvh;overflow:hidden}
+    .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(18px + var(--safe-top)) 16px calc(22px + var(--safe-bottom));opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+    .screen.active{opacity:1;transform:none;pointer-events:auto}
+    .card{width:min(94vw,520px);background:rgba(255,255,255,.76);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.65);box-shadow:var(--shadow);border-radius:30px;padding:22px;text-align:center}
+    h1,h2,p{margin:0}
+    h1{font-size:clamp(2.2rem,12vw,4.4rem);line-height:.95;letter-spacing:-.05em;color:#b71260;text-shadow:0 2px 0 #fff,0 8px 28px rgba(183,18,96,.22)}
+    h2{font-size:clamp(1.45rem,7vw,2.3rem);line-height:1.05;color:#b71260;margin-bottom:8px}
+    p{font-size:1rem;line-height:1.45}
+    .small{font-size:.9rem;opacity:.78}
+    .btn{border:0;border-radius:999px;padding:13px 20px;background:linear-gradient(135deg,#ff4da1,#ff8bc2);color:white;font-weight:800;box-shadow:0 10px 24px rgba(255,47,135,.32);min-height:46px;cursor:pointer;touch-action:manipulation}
+    .btn.secondary{background:linear-gradient(135deg,#8f55ff,#d66cff)}
+    .btn:disabled{opacity:.5;filter:grayscale(.3);box-shadow:none}
+    .topbar{position:fixed;z-index:20;top:calc(10px + var(--safe-top));left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+    .pill{pointer-events:auto;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.72);backdrop-filter:blur(12px);border-radius:999px;padding:8px 12px;box-shadow:0 8px 22px rgba(92,17,56,.16);font-size:.88rem;font-weight:800;color:#7d1748}
+    #muteBtn{border:0;min-width:46px;height:42px;display:grid;place-items:center;cursor:pointer}
+    .brand{max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    canvas{touch-action:none;user-select:none;-webkit-user-select:none}
+    #gameCanvas,#cakeCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+    .hud{position:absolute;z-index:3;top:calc(66px + var(--safe-top));left:50%;transform:translateX(-50%);width:min(92vw,500px);pointer-events:none;text-align:center}
+    .hud .score{display:inline-flex;gap:9px;align-items:center;justify-content:center;padding:10px 15px;border-radius:999px;background:rgba(255,255,255,.76);box-shadow:0 10px 28px rgba(99,18,57,.16);font-weight:900;color:#b71260}
+    .hud .hint{margin-top:10px;display:inline-block;background:rgba(255,255,255,.58);padding:8px 12px;border-radius:18px;font-weight:700;font-size:.9rem}
+    .progress{height:9px;width:min(78vw,360px);margin:10px auto 0;border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden;box-shadow:inset 0 1px 3px rgba(91,25,58,.15)}
+    .progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff4da1,#ffc55f);border-radius:inherit;transition:width .2s ease}
+    .burst{position:absolute;z-index:8;pointer-events:none;font-size:1.4rem;animation:pop .7s ease forwards;filter:drop-shadow(0 5px 8px rgba(83,19,51,.18))}
+    @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-10deg)}35%{opacity:1;transform:translate(-50%,-80%) scale(1.25) rotate(8deg)}100%{opacity:0;transform:translate(-50%,-145%) scale(.8) rotate(18deg)}}
+    .lotus{width:clamp(130px,48vw,230px);height:clamp(130px,48vw,230px);margin:0 auto 8px;filter:drop-shadow(0 20px 20px rgba(145,48,91,.25));animation:float 2.6s ease-in-out infinite}
+    .lotus svg{width:100%;height:100%;display:block}
+    .lotus .petal{stroke:#9f1455;stroke-width:3;stroke-linejoin:round}
+    .lotus .leaf{stroke:#26794f;stroke-width:3;stroke-linejoin:round}
+    .lotus .glow{opacity:.35}
+    @keyframes float{50%{transform:translateY(-12px)}}
+    .gift-card .btn{margin-top:18px}
+    .photo-layout{width:100%;height:100%;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding-top:48px}
+    .photo-title{width:min(94vw,560px);text-align:center;background:rgba(255,255,255,.7);border-radius:24px;padding:10px 14px;box-shadow:0 8px 24px rgba(92,17,56,.14)}
+    .photo-title h2{font-size:clamp(1.25rem,6vw,2rem);margin:0}
+    .canvas-wrap{position:relative;width:min(94vw,560px);aspect-ratio:1/1;border-radius:30px;overflow:hidden;box-shadow:var(--shadow);background:#fff4ea;border:1px solid rgba(255,255,255,.7)}
+    #photoCanvas{width:100%;height:100%;display:block;background:#fff4ea}
+    .upload-box{position:absolute;z-index:6;inset:auto 16px 16px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;background:rgba(255,255,255,.74);border-radius:24px;padding:10px;box-shadow:0 8px 22px rgba(92,17,56,.16)}
+    .file-label{position:relative;border-radius:999px;padding:11px 14px;background:#fff;color:#a31558;font-weight:900;border:1px dashed rgba(163,21,88,.4);cursor:pointer}
+    .file-label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+    .range{width:120px;accent-color:var(--pink)}
+    .photo-actions{display:flex;gap:10px;align-items:center;justify-content:center;width:min(94vw,560px);flex-wrap:wrap}
+    .photo-actions .btn{flex:1 1 150px}
+    .toast{min-height:22px;font-weight:800;color:#9a1553;text-align:center}
+    .cake-hud{position:absolute;z-index:4;top:calc(66px + var(--safe-top));left:50%;transform:translateX(-50%);width:min(92vw,540px);text-align:center;pointer-events:none}
+    .speech{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.78);border-radius:22px;padding:10px 13px;box-shadow:0 8px 24px rgba(92,17,56,.14);font-weight:900;color:#8d174b;min-height:48px}
+    .speech .teddy{font-size:1.55rem}
+    .cake-help{margin-top:8px;display:inline-block;background:rgba(255,255,255,.58);border-radius:18px;padding:8px 11px;font-weight:700;font-size:.88rem}
+    .final-screen{background:radial-gradient(circle at center,#fff7d7 0,#ffd7ec 42%,#fd9ac9 100%)}
+    .birthday-title{font-size:clamp(2.5rem,13vw,5.5rem);letter-spacing:-.06em;line-height:.92;color:#b00459;text-align:center;margin-bottom:12px;text-shadow:0 3px 0 #fff,0 13px 35px rgba(176,4,89,.28)}
+    .birthday-sub{font-size:clamp(1.05rem,5vw,1.45rem);font-weight:800;color:#7e1748;text-align:center;margin-bottom:18px}
+    .final-card{position:relative;z-index:5;width:min(92vw,600px);background:rgba(255,255,255,.62);border-radius:34px;padding:30px 18px;box-shadow:var(--shadow);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.74)}
+    .decor{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+    .balloon,.confetti{position:absolute;bottom:-80px;animation:rise linear infinite;filter:drop-shadow(0 8px 8px rgba(90,19,55,.14))}
+    .balloon{font-size:2.2rem}.confetti{font-size:1.1rem}
+    @keyframes rise{from{transform:translateY(0) rotate(0deg);opacity:.95}to{transform:translateY(-120vh) rotate(40deg);opacity:0}}
+    .final-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+    .shake{animation:shake .42s ease}
+    @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
+    .hidden{display:none!important}
+    @media (max-height:700px){.photo-layout{padding-top:58px;gap:7px}.photo-title{padding:8px 12px}.photo-title h2{font-size:1.2rem}.upload-box{position:static;width:min(94vw,560px)}.canvas-wrap{width:min(78vh,94vw)}.card{padding:18px}.lotus{width:118px;height:118px}.birthday-title{font-size:2.6rem}}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="pill brand">Let's poke Dipa</div>
+      <button id="muteBtn" class="pill" type="button" aria-label="Mute birthday song">🔇</button>
+    </div>
+
+    <section class="screen active" id="introScreen" aria-label="Welcome">
+      <div class="card">
+        <h1>For Dipa 💝</h1>
+        <p style="margin-top:14px">A tiny birthday adventure made only for you.</p>
+        <button class="btn" id="startBtn" type="button" style="margin-top:18px">Start the birthday quest ✨</button>
+      </div>
+    </section>
+
+    <section class="screen" id="gameScreen" aria-label="Chocolate and rose mini game">
+      <canvas id="gameCanvas" aria-label="Falling items game"></canvas>
+      <div class="hud">
+        <div class="score"><span id="gameStageEmoji">🍫</span><span id="gameScoreText">Pick chocolates: 0 / 10</span></div>
+        <div class="progress" aria-hidden="true"><span id="gameProgress"></span></div>
+        <div class="hint" id="gameHint">Tap or swipe through the chocolates before they fall away!</div>
+      </div>
+    </section>
+
+    <section class="screen" id="lotusScreen" aria-label="Lotus gift">
+      <div class="card gift-card">
+        <div class="lotus" role="img" aria-label="Pink lotus flower gift">
+          <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="lotusGlow" cx="50%" cy="48%" r="62%">
+                <stop offset="0%" stop-color="#fff6fb"/>
+                <stop offset="55%" stop-color="#ffd3e8"/>
+                <stop offset="100%" stop-color="#ff8fc3"/>
+              </radialGradient>
+              <linearGradient id="petalPink" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff8fc"/>
+                <stop offset="45%" stop-color="#ff9ccc"/>
+                <stop offset="100%" stop-color="#ef3f95"/>
+              </linearGradient>
+              <linearGradient id="petalDeep" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffc4de"/>
+                <stop offset="100%" stop-color="#d91f7a"/>
+              </linearGradient>
+              <linearGradient id="leafGreen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#b6f5c8"/>
+                <stop offset="100%" stop-color="#3eb572"/>
+              </linearGradient>
+            </defs>
+            <circle class="glow" cx="110" cy="112" r="92" fill="url(#lotusGlow)"/>
+            <ellipse class="leaf" cx="73" cy="154" rx="48" ry="20" fill="url(#leafGreen)" transform="rotate(-16 73 154)"/>
+            <ellipse class="leaf" cx="147" cy="154" rx="48" ry="20" fill="url(#leafGreen)" transform="rotate(16 147 154)"/>
+            <ellipse class="petal" cx="55" cy="131" rx="28" ry="56" fill="url(#petalDeep)" transform="rotate(-48 55 131)"/>
+            <ellipse class="petal" cx="165" cy="131" rx="28" ry="56" fill="url(#petalDeep)" transform="rotate(48 165 131)"/>
+            <ellipse class="petal" cx="79" cy="113" rx="30" ry="65" fill="url(#petalPink)" transform="rotate(-25 79 113)"/>
+            <ellipse class="petal" cx="141" cy="113" rx="30" ry="65" fill="url(#petalPink)" transform="rotate(25 141 113)"/>
+            <ellipse class="petal" cx="110" cy="98" rx="34" ry="76" fill="url(#petalPink)"/>
+            <ellipse class="petal" cx="94" cy="134" rx="30" ry="52" fill="#ff7ab6" transform="rotate(-18 94 134)"/>
+            <ellipse class="petal" cx="126" cy="134" rx="30" ry="52" fill="#ff7ab6" transform="rotate(18 126 134)"/>
+            <path class="petal" d="M68 156 C84 137, 99 131, 110 169 C119 132, 138 137, 152 156 C137 172, 88 172, 68 156Z" fill="#ffb6d8"/>
+            <path d="M82 160 C96 169, 125 169, 140 160" fill="none" stroke="#b71260" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+            <circle cx="96" cy="150" r="5" fill="#fff4a8"/>
+            <circle cx="110" cy="146" r="5" fill="#fff4a8"/>
+            <circle cx="124" cy="150" r="5" fill="#fff4a8"/>
+          </svg>
+        </div>
+        <h2>A lotus for you, Dipa</h2>
+        <p>Because your favourite flower deserves a special place in this birthday surprise.</p>
+        <button class="btn secondary" id="toPhotoBtn" type="button">Open the teddy photo frame 🧸</button>
+      </div>
+    </section>
+
+    <section class="screen" id="photoScreen" aria-label="Teddy photo frame">
+      <div class="photo-layout">
+        <div class="photo-title">
+          <h2>This is our photo, me and you, teddies in love.</h2>
+          <p class="small">Upload your photo and zoom to fill.</p>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="photoCanvas" width="1200" height="1200" aria-label="Ornate teddy photo frame"></canvas>
+          <div class="upload-box" id="uploadBox">
+            <label class="file-label">Choose photo
+              <input id="photoInput" type="file" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.bmp,.svg,.avif,.heic,.heif" />
+            </label>
+            <label class="small" for="zoomRange">Zoom</label>
+            <input class="range" id="zoomRange" type="range" min="0.6" max="3" value="1" step="0.01" />
+          </div>
+        </div>
+        <div class="photo-actions">
+          <button class="btn secondary" id="resetPhotoBtn" type="button">Reset photo</button>
+          <button class="btn" id="perfectBtn" type="button" disabled>Perfect — download JPEG 💞</button>
+        </div>
+        <div class="toast" id="photoToast" role="status"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="cakeScreen" aria-label="Cake cutting game">
+      <canvas id="cakeCanvas" aria-label="Cake cutting canvas"></canvas>
+      <div class="cake-hud">
+        <div class="speech" id="cakeSpeech"><span class="teddy">🧸</span><span id="cakeSpeechText">Cut a nice cake piece for me!</span></div>
+        <div class="cake-help" id="cakeHelp">Swipe across the cake with the knife, then drag the piece onto my plate.</div>
+      </div>
+    </section>
+
+    <section class="screen final-screen" id="finalScreen" aria-label="Happy birthday finale">
+      <div class="decor" id="decor"></div>
+      <div class="final-card">
+        <div class="birthday-title">Happy Birthday<br>Dipa Saha!</div>
+        <div class="birthday-sub">You are loved, cherished and endlessly special. 💖</div>
+        <div class="final-buttons">
+          <button class="btn" id="replaySongBtn" type="button">Play song 🎵</button>
+          <button class="btn secondary" id="restartBtn" type="button">Replay adventure ✨</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const screens = ['introScreen','gameScreen','lotusScreen','photoScreen','cakeScreen','finalScreen'].reduce((m,id)=>(m[id]=$(id),m),{});
+      const state = {
+        current:'introScreen',
+        gameStage:'chocolate', chocolateScore:0, roseScore:0,
+        audioCtx:null, muted:true, songPlaying:false, songTimer:null,
+      };
+      const show = (id) => {
+        Object.values(screens).forEach(s => s.classList.remove('active'));
+        screens[id].classList.add('active');
+        state.current = id;
+        if(id === 'gameScreen') startGame(); else stopGame();
+        if(id === 'cakeScreen') startCake(); else if(id !== 'cakeScreen') stopCakeLoopOnly();
+        if(id === 'finalScreen') { makeDecor(); startSong(); }
+      };
+
+      // ---------------- Audio: WebAudio birthday melody, no external files ----------------
+      const muteBtn = $('muteBtn');
+      function ensureAudio(){
+        if(!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if(state.audioCtx.state === 'suspended') state.audioCtx.resume();
+      }
+      function setMuted(flag){
+        state.muted = flag;
+        muteBtn.textContent = flag ? '🔇' : '🔊';
+        muteBtn.setAttribute('aria-label', flag ? 'Unmute birthday song' : 'Mute birthday song');
+        if(flag) stopSong();
+        else if(state.current === 'finalScreen') startSong();
+      }
+      muteBtn.addEventListener('click', () => { ensureAudio(); setMuted(!state.muted); });
+      function noteFreq(note){
+        const notes = {C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99};
+        return notes[note] || 440;
+      }
+      const melody = [
+        ['G4',.28],['G4',.22],['A4',.5],['G4',.5],['C5',.5],['B4',.9],
+        ['G4',.28],['G4',.22],['A4',.5],['G4',.5],['D5',.5],['C5',.9],
+        ['G4',.28],['G4',.22],['G5',.5],['E5',.5],['C5',.5],['B4',.5],['A4',.85],
+        ['F5',.28],['F5',.22],['E5',.5],['C5',.5],['D5',.5],['C5',1.05]
+      ];
+      function playTone(freq, start, dur){
+        if(!state.audioCtx) return;
+        const ctx = state.audioCtx;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + Math.max(0.03, dur - .04));
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+      }
+      function startSong(){
+        if(state.muted || state.songPlaying) return;
+        ensureAudio();
+        state.songPlaying = true;
+        const schedule = () => {
+          if(state.muted || !state.songPlaying) return;
+          const ctx = state.audioCtx;
+          let t = ctx.currentTime + .08;
+          melody.forEach(([n,d]) => { playTone(noteFreq(n), t, d*.86); t += d; });
+          state.songTimer = setTimeout(schedule, Math.max(1000, (t - ctx.currentTime + .35) * 1000));
+        };
+        schedule();
+      }
+      function stopSong(){ state.songPlaying = false; if(state.songTimer) clearTimeout(state.songTimer); state.songTimer=null; }
+
+      $('startBtn').addEventListener('click', () => { ensureAudio(); show('gameScreen'); });
+      $('toPhotoBtn').addEventListener('click', () => show('photoScreen'));
+      $('restartBtn').addEventListener('click', () => { resetAdventure(); show('introScreen'); });
+      $('replaySongBtn').addEventListener('click', () => { ensureAudio(); setMuted(false); stopSong(); startSong(); });
+
+      // ---------------- Game: chocolate + rose picking ----------------
+      const gameCanvas = $('gameCanvas');
+      const gctx = gameCanvas.getContext('2d');
+      let gdpr = 1, gW=0, gH=0, gameRaf=null, spawnTimer=null, lastT=0, pointerDown=false;
+      let items = [], particles = [];
+      const roseChoices = ['🌹','🌸','🌻','🌼','🌷','💮','🌺'];
+      function resizeGame(){
+        gdpr = Math.min(2, window.devicePixelRatio || 1);
+        const rect = gameCanvas.getBoundingClientRect();
+        gW = rect.width; gH = rect.height;
+        gameCanvas.width = Math.floor(gW*gdpr); gameCanvas.height = Math.floor(gH*gdpr);
+        gctx.setTransform(gdpr,0,0,gdpr,0,0);
+      }
+      window.addEventListener('resize', () => { resizeGame(); resizeCake(); drawPhotoFrame(); });
+      function startGame(){
+        resizeGame();
+        items = []; particles = [];
+        lastT = performance.now();
+        if(spawnTimer) clearInterval(spawnTimer);
+        spawnTimer = setInterval(spawnItem, state.gameStage === 'chocolate' ? 520 : 300);
+        for(let i=0;i<8;i++) setTimeout(spawnItem, i*90);
+        if(!gameRaf) gameRaf = requestAnimationFrame(gameLoop);
+      }
+      function stopGame(){ if(spawnTimer) clearInterval(spawnTimer); spawnTimer=null; if(gameRaf) cancelAnimationFrame(gameRaf); gameRaf=null; }
+      function spawnItem(){
+        if(state.current !== 'gameScreen') return;
+        const isChocolate = state.gameStage === 'chocolate';
+        const size = isChocolate ? rand(34,48) : rand(30,44);
+        const emoji = isChocolate ? '🍫' : roseChoices[Math.floor(Math.random()*roseChoices.length)];
+        items.push({
+          emoji, isTarget:isChocolate || emoji==='🌹',
+          x:rand(size, Math.max(size, gW-size)), y:-size-rand(0,80), r:size*.58,
+          size, vy:rand(95,175) + (isChocolate?0:rand(0,35)), vx:rand(-25,25), rot:rand(-.6,.6), vr:rand(-1.6,1.6)
+        });
+      }
+      function rand(a,b){ return a + Math.random()*(b-a); }
+      function gameLoop(t){
+        const dt = Math.min(.033, (t-lastT)/1000 || .016); lastT=t;
+        updateGame(dt); drawGame();
+        gameRaf = requestAnimationFrame(gameLoop);
+      }
+      function updateGame(dt){
+        for(const it of items){ it.x += it.vx*dt; it.y += it.vy*dt; it.rot += it.vr*dt; }
+        items = items.filter(it => it.y < gH + 80);
+        for(const p of particles){ p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; p.vy += 80*dt; }
+        particles = particles.filter(p => p.life > 0);
+      }
+      function drawGame(){
+        gctx.clearRect(0,0,gW,gH);
+        const grd = gctx.createLinearGradient(0,0,0,gH);
+        grd.addColorStop(0,'#fff0f8'); grd.addColorStop(.58,'#ffd7ec'); grd.addColorStop(1,'#fff0be');
+        gctx.fillStyle = grd; gctx.fillRect(0,0,gW,gH);
+        gctx.save();
+        gctx.globalAlpha=.22; gctx.font='28px serif';
+        for(let y=80;y<gH;y+=115){ for(let x=20;x<gW;x+=95){ gctx.fillText((x+y)%2?'♡':'✦',x,y); } }
+        gctx.restore();
+        for(const it of items){
+          gctx.save(); gctx.translate(it.x,it.y); gctx.rotate(it.rot); gctx.font=`${it.size}px serif`; gctx.textAlign='center'; gctx.textBaseline='middle';
+          gctx.shadowColor='rgba(90,20,56,.18)'; gctx.shadowBlur=10; gctx.shadowOffsetY=5; gctx.fillText(it.emoji,0,0); gctx.restore();
+        }
+        for(const p of particles){
+          gctx.save(); gctx.globalAlpha = Math.max(0,p.life/.55); gctx.translate(p.x,p.y); gctx.font=`${p.size}px serif`; gctx.fillText(p.emoji,0,0); gctx.restore();
+        }
+      }
+      function canvasPoint(canvas,e){
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches && e.touches[0] ? e.touches[0] : e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e;
+        return {x:touch.clientX-rect.left, y:touch.clientY-rect.top};
+      }
+      function hitGame(p){
+        for(let i=items.length-1;i>=0;i--){
+          const it=items[i]; const dx=p.x-it.x, dy=p.y-it.y;
+          if(dx*dx+dy*dy < (it.r+18)*(it.r+18)){
+            items.splice(i,1); burst(p.x,p.y,it.emoji); scoreItem(it); return true;
+          }
+        }
+        return false;
+      }
+      function burst(x,y,emoji){
+        const el = document.createElement('div');
+        el.className='burst'; el.style.left=x+'px'; el.style.top=y+'px'; el.textContent = emoji === '🍫' ? '✨🍫' : '✨' + emoji;
+        screens.gameScreen.appendChild(el); setTimeout(()=>el.remove(),720);
+        for(let i=0;i<6;i++) particles.push({x,y,vx:rand(-90,90),vy:rand(-120,20),life:rand(.25,.55),emoji:i%2?'✨':'♡',size:rand(12,22)});
+      }
+      function scoreItem(it){
+        if(state.gameStage === 'chocolate'){
+          state.chocolateScore = Math.min(10, state.chocolateScore + 1); updateGameHud();
+          if(state.chocolateScore >= 10){
+            state.gameStage = 'rose'; items=[]; particles=[]; clearInterval(spawnTimer); spawnTimer=setInterval(spawnItem,300); updateGameHud(true);
+          }
+        } else {
+          if(it.isTarget) state.roseScore = Math.min(10, state.roseScore + 1);
+          updateGameHud();
+          if(state.roseScore >= 10){ stopGame(); setTimeout(()=>show('lotusScreen'),420); }
+        }
+      }
+      function updateGameHud(stageChanged=false){
+        const scoreText = $('gameScoreText'), emoji=$('gameStageEmoji'), progress=$('gameProgress'), hint=$('gameHint');
+        if(state.gameStage === 'chocolate'){
+          emoji.textContent='🍫'; scoreText.textContent=`Pick chocolates: ${state.chocolateScore} / 10`; progress.style.width=(state.chocolateScore*10)+'%'; hint.textContent='Tap or swipe through the chocolates before they fall away!';
+        } else {
+          emoji.textContent='🌹'; scoreText.textContent=`Pick roses: ${state.roseScore} / 10`; progress.style.width=(state.roseScore*10)+'%'; hint.textContent= stageChanged ? 'Now choose only roses. Other flowers vanish but do not count.' : 'Only roses count — tap other flowers only to clear them.';
+        }
+      }
+      gameCanvas.addEventListener('pointerdown', e => { pointerDown=true; gameCanvas.setPointerCapture?.(e.pointerId); hitGame(canvasPoint(gameCanvas,e)); });
+      gameCanvas.addEventListener('pointermove', e => { if(pointerDown) hitGame(canvasPoint(gameCanvas,e)); });
+      gameCanvas.addEventListener('pointerup', () => pointerDown=false);
+      gameCanvas.addEventListener('pointercancel', () => pointerDown=false);
+
+      // ---------------- Photo frame canvas ----------------
+      const photoCanvas = $('photoCanvas'), pctx = photoCanvas.getContext('2d');
+      const photo = { img:null, loaded:false, x:0, y:0, zoom:1, base:1, dragging:false, last:null, pointers:new Map(), pinchStart:null };
+      const frameArea = {x:325, y:185, w:750, h:815};
+      function drawPhotoFrame(){
+        const W=photoCanvas.width,H=photoCanvas.height;
+        pctx.clearRect(0,0,W,H);
+        const bg=pctx.createLinearGradient(0,0,W,H); bg.addColorStop(0,'#fff8ee'); bg.addColorStop(.45,'#ffe3f1'); bg.addColorStop(1,'#fff1b8'); pctx.fillStyle=bg; pctx.fillRect(0,0,W,H);
+        // soft pattern
+        pctx.save(); pctx.globalAlpha=.20; pctx.fillStyle='#d23a83'; pctx.font='36px serif';
+        for(let y=52;y<H;y+=105){ for(let x=38;x<W;x+=132){ pctx.fillText((x+y)%3?'♡':'✧',x,y); } } pctx.restore();
+        // photo opening
+        pctx.save(); roundedRect(pctx, frameArea.x,frameArea.y,frameArea.w,frameArea.h,45); pctx.clip();
+        pctx.fillStyle='#f8d5e5'; pctx.fillRect(frameArea.x,frameArea.y,frameArea.w,frameArea.h);
+        if(photo.loaded){ drawUserPhoto(); }
+        else {
+          pctx.textAlign='center'; pctx.textBaseline='middle'; pctx.fillStyle='#9a315d'; pctx.font='700 34px system-ui'; pctx.fillText('Upload your photo here', frameArea.x+frameArea.w/2, frameArea.y+frameArea.h/2-18);
+          pctx.font='500 24px system-ui'; pctx.fillText('then drag + zoom', frameArea.x+frameArea.w/2, frameArea.y+frameArea.h/2+28);
+        }
+        pctx.restore();
+        drawOrnateFrame();
+        drawTeddy();
+        // top sign
+        pctx.save();
+        pctx.fillStyle='rgba(255,255,255,.78)'; roundFill(250,42,850,86,42);
+        pctx.fillStyle='#a80f55'; pctx.font='900 42px system-ui'; pctx.textAlign='center'; pctx.textBaseline='middle';
+        pctx.fillText('This is our photo, me and you',675,86);
+        pctx.restore();
+      }
+      function drawUserPhoto(){
+        const img=photo.img;
+        const scale=Math.max(frameArea.w/img.width, frameArea.h/img.height)*photo.zoom;
+        const dw=img.width*scale, dh=img.height*scale;
+        const dx=frameArea.x+frameArea.w/2 - dw/2 + photo.x;
+        const dy=frameArea.y+frameArea.h/2 - dh/2 + photo.y;
+        pctx.drawImage(img,dx,dy,dw,dh);
+      }
+      function roundedRect(ctx,x,y,w,h,r){
+        ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+      }
+      function roundFill(x,y,w,h,r){ roundedRect(pctx,x,y,w,h,r); pctx.fill(); }
+      function addRoundedRectPath(ctx,x,y,w,h,r){
+        ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r); ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+      }
+      const frameRingLayer = document.createElement('canvas');
+      frameRingLayer.width = photoCanvas.width;
+      frameRingLayer.height = photoCanvas.height;
+      const frameRingCtx = frameRingLayer.getContext('2d');
+      function fillFrameRing(outer, inner, fill){
+        // Draw the frame ring on a temporary transparent canvas and punch out
+        // the center there. This is more reliable than ctx.fill('evenodd')
+        // on locally opened files / older browser builds, and it keeps the
+        // uploaded photo visible underneath the ornate frame.
+        frameRingCtx.clearRect(0,0,frameRingLayer.width,frameRingLayer.height);
+        frameRingCtx.save();
+        frameRingCtx.beginPath();
+        addRoundedRectPath(frameRingCtx, outer.x, outer.y, outer.w, outer.h, outer.r);
+        frameRingCtx.fillStyle = fill;
+        frameRingCtx.fill();
+        frameRingCtx.globalCompositeOperation = 'destination-out';
+        frameRingCtx.beginPath();
+        addRoundedRectPath(frameRingCtx, inner.x, inner.y, inner.w, inner.h, inner.r);
+        frameRingCtx.fillStyle = '#000';
+        frameRingCtx.fill();
+        frameRingCtx.restore();
+        pctx.drawImage(frameRingLayer,0,0);
+      }
+      function drawOrnateFrame(){
+        pctx.save();
+        pctx.lineJoin='round';
+        // Frame rings are drawn with a real transparent centre, so uploaded photos stay visible.
+        fillFrameRing({x:250,y:125,w:875,h:945,r:64}, {x:268,y:143,w:839,h:909,r:52}, '#b8792f');
+        fillFrameRing({x:268,y:143,w:839,h:909,r:52}, {x:292,y:166,w:791,h:862,r:40}, '#ffe38d');
+        fillFrameRing({x:292,y:166,w:791,h:862,r:40}, {x:313,y:185,w:762,h:815,r:34}, '#9d4f2c');
+        fillFrameRing({x:313,y:185,w:762,h:815,r:34}, {x:frameArea.x,y:frameArea.y,w:frameArea.w,h:frameArea.h,r:45}, '#fff0b1');
+        roundedRect(pctx,frameArea.x,frameArea.y,frameArea.w,frameArea.h,45); pctx.lineWidth=15; pctx.strokeStyle='#b8792f'; pctx.stroke();
+        pctx.lineWidth=6; pctx.strokeStyle='rgba(255,255,255,.8)'; roundedRect(pctx,282,157,814,884,56); pctx.stroke();
+        // flowers / jewels around frame
+        const jewels = [[300,152],[1070,152],[300,1038],[1070,1038],[675,137],[675,1056],[254,595],[1115,595]];
+        for(const [x,y] of jewels){
+          pctx.save(); pctx.translate(x,y); pctx.fillStyle='#ff5ea8';
+          for(let i=0;i<6;i++){ pctx.rotate(Math.PI/3); pctx.beginPath(); pctx.ellipse(0,-18,10,22,0,0,Math.PI*2); pctx.fill(); }
+          pctx.fillStyle='#fff6a6'; pctx.beginPath(); pctx.arc(0,0,12,0,Math.PI*2); pctx.fill(); pctx.restore();
+        }
+        // decorative curls
+        pctx.strokeStyle='#8e3f26'; pctx.lineWidth=8; pctx.lineCap='round';
+        [[405,150,1],[945,150,-1],[405,1042,1],[945,1042,-1]].forEach(([x,y,dir])=>{
+          pctx.beginPath(); pctx.moveTo(x,y); pctx.bezierCurveTo(x+dir*65,y-45,x+dir*120,y+50,x+dir*20,y+68); pctx.stroke();
+        });
+        pctx.restore();
+      }
+      function drawTeddy(){
+        pctx.save();
+        // Body peeking in from the left
+        pctx.translate(0,0);
+        pctx.fillStyle='#a8673a'; pctx.strokeStyle='#75411f'; pctx.lineWidth=8;
+        pctx.beginPath(); pctx.ellipse(155,780,155,230,-.15,0,Math.PI*2); pctx.fill(); pctx.stroke();
+        // arm hugging frame
+        pctx.beginPath(); pctx.ellipse(300,760,62,170,-.45,0,Math.PI*2); pctx.fill(); pctx.stroke();
+        pctx.fillStyle='#c98650'; pctx.beginPath(); pctx.ellipse(325,905,55,42,-.25,0,Math.PI*2); pctx.fill(); pctx.stroke();
+        // head and ears
+        pctx.fillStyle='#b97743';
+        pctx.beginPath(); pctx.arc(70,395,82,0,Math.PI*2); pctx.fill(); pctx.stroke();
+        pctx.beginPath(); pctx.arc(245,390,86,0,Math.PI*2); pctx.fill(); pctx.stroke();
+        pctx.fillStyle='#d69a65'; pctx.beginPath(); pctx.arc(70,395,46,0,Math.PI*2); pctx.fill(); pctx.beginPath(); pctx.arc(245,390,48,0,Math.PI*2); pctx.fill();
+        pctx.fillStyle='#b97743'; pctx.beginPath(); pctx.ellipse(162,470,155,145,.08,0,Math.PI*2); pctx.fill(); pctx.stroke();
+        // face
+        pctx.fillStyle='#f2c28f'; pctx.beginPath(); pctx.ellipse(208,515,75,52,-.1,0,Math.PI*2); pctx.fill();
+        pctx.strokeStyle='#4b2414'; pctx.lineWidth=8; pctx.lineCap='round';
+        pctx.beginPath(); pctx.arc(107,458,20,Math.PI*.1,Math.PI*.9); pctx.stroke();
+        pctx.beginPath(); pctx.arc(204,457,20,Math.PI*.1,Math.PI*.9); pctx.stroke();
+        pctx.fillStyle='#4b2414'; pctx.beginPath(); pctx.ellipse(167,504,22,15,0,0,Math.PI*2); pctx.fill();
+        pctx.beginPath(); pctx.moveTo(167,518); pctx.quadraticCurveTo(160,545,138,543); pctx.moveTo(167,518); pctx.quadraticCurveTo(178,545,205,538); pctx.stroke();
+        // kiss lips and heart near cheek target
+        pctx.fillStyle='#ff2f87';
+        pctx.beginPath(); pctx.ellipse(302,498,23,13,-.15,0,Math.PI*2); pctx.fill();
+        pctx.beginPath(); pctx.ellipse(331,498,23,13,.15,0,Math.PI*2); pctx.fill();
+        pctx.beginPath(); pctx.ellipse(316,519,34,15,0,0,Math.PI*2); pctx.fill();
+        pctx.font='40px serif'; pctx.fillText('💕',335,464);
+        pctx.restore();
+      }
+      function showPhotoLoadSuccess(img){
+        photo.img = img;
+        photo.loaded = true;
+        photo.x = 0;
+        photo.y = 0;
+        photo.zoom = 1;
+        $('zoomRange').value = '1';
+        $('perfectBtn').disabled = false;
+        $('photoToast').textContent = 'Photo loaded. Drag and zoom it until it looks perfect.';
+        drawPhotoFrame();
+      }
+      function loadImageFromDataUrl(dataUrl){
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = dataUrl;
+        });
+      }
+      $('photoInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if(!file) return;
+        const looksLikeImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|gif|webp|bmp|svg|avif|heic|heif)$/i.test(file.name || '');
+        if(!looksLikeImage){
+          $('photoToast').textContent = 'Please choose an image file.';
+          return;
+        }
+        $('photoToast').textContent = 'Loading photo...';
+        $('perfectBtn').disabled = true;
+        try{
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          const img = await loadImageFromDataUrl(dataUrl);
+          showPhotoLoadSuccess(img);
+        }catch(err){
+          console.error(err);
+          $('photoToast').textContent = 'This browser could not open that image. Try exporting it as JPG, PNG, WebP, or another browser-supported copy.';
+          photo.loaded = false;
+          photo.img = null;
+          drawPhotoFrame();
+        }finally{
+          e.target.value = '';
+        }
+      });
+      $('zoomRange').addEventListener('input', e => { photo.zoom=parseFloat(e.target.value); drawPhotoFrame(); });
+      $('resetPhotoBtn').addEventListener('click', () => { photo.x=0; photo.y=0; photo.zoom=1; $('zoomRange').value='1'; drawPhotoFrame(); });
+      function photoPoint(e){ const r=photoCanvas.getBoundingClientRect(); return {x:(e.clientX-r.left)*(photoCanvas.width/r.width), y:(e.clientY-r.top)*(photoCanvas.height/r.height)}; }
+      photoCanvas.addEventListener('pointerdown', e => {
+        if(!photo.loaded) return;
+        photoCanvas.setPointerCapture?.(e.pointerId); photo.pointers.set(e.pointerId, photoPoint(e)); photo.dragging=true; photo.last=photoPoint(e); photo.pinchStart=null;
+      });
+      photoCanvas.addEventListener('pointermove', e => {
+        if(!photo.loaded || !photo.pointers.has(e.pointerId)) return;
+        const pt=photoPoint(e); photo.pointers.set(e.pointerId, pt);
+        if(photo.pointers.size >= 2){
+          const pts=[...photo.pointers.values()]; const d=Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+          if(!photo.pinchStart) photo.pinchStart={d,zoom:photo.zoom};
+          photo.zoom=Math.min(3,Math.max(.6,photo.pinchStart.zoom*(d/photo.pinchStart.d))); $('zoomRange').value=photo.zoom.toFixed(2); drawPhotoFrame(); return;
+        }
+        if(photo.dragging && photo.last){ photo.x += pt.x-photo.last.x; photo.y += pt.y-photo.last.y; photo.last=pt; drawPhotoFrame(); }
+      });
+      ['pointerup','pointercancel','pointerleave'].forEach(type=>photoCanvas.addEventListener(type, e => { photo.pointers.delete(e.pointerId); photo.last=null; photo.pinchStart=null; if(photo.pointers.size===0) photo.dragging=false; }));
+      $('perfectBtn').addEventListener('click', () => {
+        if(!photo.loaded) return;
+        try{
+          drawPhotoFrame();
+          const a=document.createElement('a');
+          a.download='dipa-teddy-birthday-frame.jpg';
+          a.href=photoCanvas.toDataURL('image/jpeg',.93);
+          document.body.appendChild(a); a.click(); a.remove();
+          $('photoToast').textContent='Downloaded! Now, cake time 🎂';
+          setTimeout(()=>show('cakeScreen'),850);
+        }catch(err){
+          console.error(err);
+          $('photoToast').textContent='Download failed in this browser. Try a JPG/PNG photo and reopen the page.';
+        }
+      });
+      drawPhotoFrame();
+
+      // ---------------- Cake game ----------------
+      const cakeCanvas=$('cakeCanvas'), cctx=cakeCanvas.getContext('2d');
+      let cdpr=1,cW=0,cH=0,cakeRaf=null;
+      const cake = {mode:'whole', cutStart:null, cutEnd:null, piece:null, dragging:false, plate:{x:0,y:0,r:70}, msg:'Cut a nice cake piece for me!', msgMood:'normal', finished:false};
+      function resizeCake(){
+        cdpr=Math.min(2,window.devicePixelRatio||1); const r=cakeCanvas.getBoundingClientRect(); cW=r.width; cH=r.height; cakeCanvas.width=Math.floor(cW*cdpr); cakeCanvas.height=Math.floor(cH*cdpr); cctx.setTransform(cdpr,0,0,cdpr,0,0); cake.plate={x:cW-105,y:cH-115,r:72}; drawCake();
+      }
+      function startCake(){ resizeCake(); cake.mode='whole'; cake.cutStart=null; cake.cutEnd=null; cake.piece=null; cake.dragging=false; cake.finished=false; setCakeSpeech('Cut a nice cake piece for me!','Swipe across the cake with the knife, then drag the piece onto my plate.'); if(!cakeRaf) cakeRaf=requestAnimationFrame(cakeLoop); }
+      function stopCakeLoopOnly(){ if(cakeRaf){ cancelAnimationFrame(cakeRaf); cakeRaf=null; } }
+      function cakeLoop(){ drawCake(); cakeRaf=requestAnimationFrame(cakeLoop); }
+      function cakeRect(){ const w=Math.min(320,cW*.72), h=Math.min(170,cH*.22); return {x:(cW-w)/2,y:Math.max(168,cH*.28),w,h}; }
+      function setCakeSpeech(msg,help){ $('cakeSpeechText').textContent=msg; if(help) $('cakeHelp').textContent=help; }
+      function drawCake(){
+        cctx.clearRect(0,0,cW,cH);
+        const bg=cctx.createLinearGradient(0,0,0,cH); bg.addColorStop(0,'#fff2f9'); bg.addColorStop(.6,'#ffd7ec'); bg.addColorStop(1,'#fff0bd'); cctx.fillStyle=bg; cctx.fillRect(0,0,cW,cH);
+        cctx.save(); cctx.globalAlpha=.22; cctx.font='28px serif'; for(let y=95;y<cH;y+=112){for(let x=22;x<cW;x+=100){cctx.fillText((x+y)%2?'🎈':'♡',x,y)}} cctx.restore();
+        drawPlate();
+        if(cake.mode==='whole' || cake.mode==='cut') drawWholeCake();
+        if(cake.cutStart && cake.cutEnd){ cctx.save(); cctx.strokeStyle='#67412d'; cctx.lineWidth=5; cctx.setLineDash([9,8]); cctx.beginPath(); cctx.moveTo(cake.cutStart.x,cake.cutStart.y); cctx.lineTo(cake.cutEnd.x,cake.cutEnd.y); cctx.stroke(); cctx.font='38px serif'; cctx.fillText('🔪',cake.cutEnd.x-16,cake.cutEnd.y-12); cctx.restore(); }
+        if(cake.piece) drawPiece(cake.piece.x,cake.piece.y,cake.piece.size,cake.piece.dragging);
+      }
+      function drawWholeCake(){
+        const r=cakeRect(), x=r.x,y=r.y,w=r.w,h=r.h;
+        cctx.save();
+        cctx.fillStyle='rgba(105,45,28,.16)'; cctx.beginPath(); cctx.ellipse(x+w/2,y+h+20,w*.52,28,0,0,Math.PI*2); cctx.fill();
+        roundRectC(x,y+35,w,h,30,'#a75b33','#77391e',5);
+        roundRectC(x,y+12,w,72,34,'#ffd1dc','#8b4a2c',5);
+        cctx.fillStyle='#fff7fb'; for(let i=0;i<7;i++){ cctx.beginPath(); cctx.arc(x+32+i*w/7,y+78,18,0,Math.PI); cctx.fill(); }
+        cctx.fillStyle='#f04d92'; for(let i=0;i<7;i++){ cctx.beginPath(); cctx.arc(x+30+i*w/7,y+44,6,0,Math.PI*2); cctx.fill(); }
+        cctx.fillStyle='#fff2b2'; cctx.fillRect(x+20,y+112,w-40,16); cctx.fillStyle='#f8b85c'; cctx.fillRect(x+20,y+142,w-40,13);
+        // candles
+        for(let i=0;i<5;i++){
+          const cx=x+w*.25+i*w*.125; cctx.fillStyle=i%2?'#77b7ff':'#ff7ab6'; roundRectC(cx-6,y-25,12,42,5,cctx.fillStyle,'transparent',0); cctx.fillStyle='#ffb000'; cctx.beginPath(); cctx.moveTo(cx,y-43); cctx.quadraticCurveTo(cx+13,y-25,cx,y-16); cctx.quadraticCurveTo(cx-13,y-25,cx,y-43); cctx.fill();
+        }
+        cctx.restore();
+      }
+      function roundRectC(x,y,w,h,r,fill,stroke,lw){
+        cctx.beginPath(); cctx.moveTo(x+r,y); cctx.lineTo(x+w-r,y); cctx.quadraticCurveTo(x+w,y,x+w,y+r); cctx.lineTo(x+w,y+h-r); cctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); cctx.lineTo(x+r,y+h); cctx.quadraticCurveTo(x,y+h,x,y+h-r); cctx.lineTo(x,y+r); cctx.quadraticCurveTo(x,y,x+r,y); cctx.closePath(); if(fill){cctx.fillStyle=fill;cctx.fill();} if(stroke && stroke!=='transparent'){cctx.strokeStyle=stroke;cctx.lineWidth=lw||2;cctx.stroke();}
+      }
+      function drawPlate(){
+        const p=cake.plate; cctx.save(); cctx.fillStyle='rgba(104,37,69,.12)'; cctx.beginPath(); cctx.ellipse(p.x,p.y+16,p.r*1.15,p.r*.34,0,0,Math.PI*2); cctx.fill(); cctx.fillStyle='#fff'; cctx.strokeStyle='#e0a8c2'; cctx.lineWidth=5; cctx.beginPath(); cctx.ellipse(p.x,p.y,p.r,p.r*.42,0,0,Math.PI*2); cctx.fill(); cctx.stroke(); cctx.fillStyle='#8c174d'; cctx.font='800 15px system-ui'; cctx.textAlign='center'; cctx.fillText("BF's plate",p.x,p.y+6); cctx.restore();
+      }
+      function drawPiece(x,y,size,dragging){
+        cctx.save(); cctx.translate(x,y); if(dragging){cctx.shadowColor='rgba(92,17,56,.25)';cctx.shadowBlur=18;cctx.shadowOffsetY=10;}
+        const s=size; cctx.fillStyle='#a75b33'; cctx.strokeStyle='#70391f'; cctx.lineWidth=4;
+        cctx.beginPath(); cctx.moveTo(-s*.7,s*.42); cctx.lineTo(s*.72,s*.24); cctx.lineTo(-s*.18,-s*.56); cctx.closePath(); cctx.fill(); cctx.stroke();
+        cctx.fillStyle='#ffd1dc'; cctx.beginPath(); cctx.moveTo(-s*.7,s*.08); cctx.lineTo(s*.72,-s*.10); cctx.lineTo(-s*.18,-s*.56); cctx.lineTo(-s*.7,s*.08); cctx.fill();
+        cctx.fillStyle='#fff2b2'; cctx.fillRect(-s*.45,s*.08,s*.72,s*.10); cctx.fillStyle='#f04d92'; cctx.beginPath(); cctx.arc(-s*.16,-s*.26,s*.08,0,Math.PI*2); cctx.fill();
+        cctx.restore();
+      }
+      function inCake(pt){ const r=cakeRect(); return pt.x>=r.x&&pt.x<=r.x+r.w&&pt.y>=r.y-40&&pt.y<=r.y+r.h+60; }
+      function cakePoint(e){ const r=cakeCanvas.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+      cakeCanvas.addEventListener('pointerdown', e => {
+        const pt=cakePoint(e); cakeCanvas.setPointerCapture?.(e.pointerId);
+        if(cake.piece){ const d=Math.hypot(pt.x-cake.piece.x,pt.y-cake.piece.y); if(d<cake.piece.size){ cake.dragging=true; cake.piece.dragging=true; return; } }
+        if(cake.mode==='whole' && inCake(pt)){ cake.cutStart=pt; cake.cutEnd=pt; setCakeSpeech('Slice it with the knife! 🔪'); }
+      });
+      cakeCanvas.addEventListener('pointermove', e => {
+        const pt=cakePoint(e);
+        if(cake.dragging && cake.piece){ cake.piece.x=pt.x; cake.piece.y=pt.y; return; }
+        if(cake.cutStart){ cake.cutEnd=pt; }
+      });
+      cakeCanvas.addEventListener('pointerup', e => {
+        const pt=cakePoint(e);
+        if(cake.dragging && cake.piece){
+          cake.dragging=false; cake.piece.dragging=false;
+          const p=cake.plate; if(Math.hypot(pt.x-p.x,pt.y-p.y) < p.r*.95){
+            cake.piece.x=p.x; cake.piece.y=p.y-18; setCakeSpeech('Yummm! Best birthday cake bite 😋','Now the birthday surprise is ready.'); setTimeout(()=>show('finalScreen'),900);
+          } else setCakeSpeech('Put it on my plate please 🥺','Drag the cake piece onto the plate at the bottom.');
+          return;
+        }
+        if(cake.cutStart && cake.cutEnd){ completeCut(); }
+      });
+      cakeCanvas.addEventListener('pointercancel',()=>{cake.cutStart=null;cake.cutEnd=null;cake.dragging=false;if(cake.piece)cake.piece.dragging=false;});
+      function completeCut(){
+        const r=cakeRect(); const avgX=(cake.cutStart.x+cake.cutEnd.x)/2; const rel=(avgX-r.x)/r.w; const portion=Math.min(rel,1-rel);
+        if(!inCake(cake.cutStart) || !inCake(cake.cutEnd)){ setCakeSpeech('Cut through the cake, sweetheart 🎂','Swipe across the cake with the knife.'); cake.cutStart=null; cake.cutEnd=null; return; }
+        if(portion < .22){
+          setCakeSpeech('A little bigger please 😢','That bite is tiny. Cut a bigger piece from the complete cake.');
+          $('cakeSpeech').classList.add('shake'); setTimeout(()=>$('cakeSpeech').classList.remove('shake'),450);
+          cake.cutStart=null; cake.cutEnd=null; cake.mode='whole'; cake.piece=null; return;
+        }
+        setCakeSpeech('Yummm, that looks perfect! 😍','Drag this cake piece onto my plate.');
+        cake.mode='cut'; cake.piece={x:r.x+r.w*.22,y:r.y+r.h+90,size:Math.min(86,Math.max(66,r.w*portion*.8)),dragging:false}; cake.cutStart=null; cake.cutEnd=null;
+      }
+
+      function makeDecor(){
+        const decor=$('decor'); if(decor.dataset.ready) return; decor.dataset.ready='1';
+        const emojis=['🎈','🎀','✨','💖','🎊','🌸','🎉','💝'];
+        for(let i=0;i<42;i++){
+          const el=document.createElement('div'); const isBalloon=i%3===0; el.className=isBalloon?'balloon':'confetti'; el.textContent=emojis[i%emojis.length]; el.style.left=(Math.random()*100)+'vw'; el.style.animationDuration=(5+Math.random()*7)+'s'; el.style.animationDelay=(-Math.random()*8)+'s'; decor.appendChild(el);
+        }
+      }
+      function resetAdventure(){
+        stopSong(); state.gameStage='chocolate'; state.chocolateScore=0; state.roseScore=0; updateGameHud(); items=[]; particles=[]; photo.img=null; photo.loaded=false; photo.x=0; photo.y=0; photo.zoom=1; $('photoInput').value=''; $('zoomRange').value='1'; $('perfectBtn').disabled=true; $('photoToast').textContent=''; drawPhotoFrame();
+      }
+      updateGameHud();
+    })();
+  </script>
+</body>
+</html>
